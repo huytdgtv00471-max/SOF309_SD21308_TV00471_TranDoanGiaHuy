@@ -1,5 +1,5 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.example</groupId>
   <artifactId>chungcu</artifactId>
@@ -11,6 +11,9 @@
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- Test giao diện Selenium (thư mục ui) mặc định KHÔNG chạy trong mvn test,
+         vì cần Tomcat + trình duyệt đang chạy. Muốn chạy thử: mvn test -Dui.tests.exclude=none -->
+    <ui.tests.exclude>**/ui/**</ui.tests.exclude>
   </properties>
 
   <dependencies>
@@ -62,16 +65,51 @@
       <version>0.10.2</version>
     </dependency>
 
-    <!-- JUnit -->
+    <!-- JUnit 5 (Jupiter): @Test, @ParameterizedTest, @CsvSource, assertThrows -->
     <dependency>
-      <groupId>junit</groupId>
-      <artifactId>junit</artifactId>
-      <version>4.13.2</version>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.10.2</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- Mockito: mock HttpServletRequest / HttpServletResponse -->
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>5.10.0</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- Selenium + WebDriverManager: để biên dịch Page Object Model của template (com.poly.sof309.ui) -->
+    <dependency>
+      <groupId>org.seleniumhq.selenium</groupId>
+      <artifactId>selenium-java</artifactId>
+      <version>4.18.1</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.github.bonigarcia</groupId>
+      <artifactId>webdrivermanager</artifactId>
+      <version>5.7.0</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
 
   <build>
     <finalName>chungcu</finalName>
+    <plugins>
+      <!-- Surefire 3.x: chạy JUnit 5 bằng mvn test; bỏ qua test giao diện Selenium theo mặc định -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+        <configuration>
+          <excludes>
+            <exclude>${ui.tests.exclude}</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+    </plugins>
   </build>
 </project>

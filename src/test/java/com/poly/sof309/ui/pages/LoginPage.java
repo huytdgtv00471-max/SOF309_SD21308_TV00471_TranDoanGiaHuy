@@ -1,6 +1,6 @@
 package com.poly.sof309.ui.pages;
 
-import org.openqa.selenium.By;
+import org.openqa.selenium .By;
 import org.openqa.selenium.WebDriver;
 
 /**
