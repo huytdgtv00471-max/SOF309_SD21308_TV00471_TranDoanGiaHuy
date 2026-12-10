@@ -1,137 +1,70 @@
 package com.poly.sof309.ui.pages;
 
+import java.time.Duration;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 /**
- * Page Object cho trang đăng nhập {@code /dang-nhap} (file dang-nhap.jsp).
- *
- * Đặc điểm của trang (quan trọng khi viết test):
- *  - Form gửi bằng AJAX (login.js → fetch POST /login), KHÔNG tải lại trang.
- *  - Kết quả (thành công lẫn lỗi) hiện trong banner #errorBanner, banner chỉ hiện khi có class "show".
- *  - Đăng nhập thành công: JS đợi ~1 giây rồi mới chuyển trang → phải dùng WebDriverWait chờ URL.
- *
- * Lớp này CHỈ chứa locator và hành động; mọi câu assert nằm ở lớp test.
+ * Page Object cho màn hình đăng nhập của hệ thống quản lý chung cư.
+ * Locator được đối chiếu với WEB-INF/views/dang-nhap.jsp.
  */
-public class LoginPage extends BasePage {
+public class LoginPage {
+    private final WebDriver driver;
+    private final WebDriverWait wait;
 
-    /** 6 tab vai trò trên trang đăng nhập, kèm id của phần tử tab. */
-    public enum Role {
-        CUDAN("roleCudan"),
-        LETAN("roleLetan"),
-        KYTHUAT("roleKythuat"),
-        KETOAN("roleKetoan"),
-        BAOVE("roleBaove"),
-        BANQUANLY("roleBanquanly");
-
-        private final String tabId;
-
-        Role(String tabId) {
-            this.tabId = tabId;
-        }
-
-        By locator() {
-            return By.id(tabId);
-        }
-    }
-
-    // ---------- Locator (ưu tiên By.id theo yêu cầu tuần 3) ----------
-    private final By txtUsername = By.id("username");
-    private final By txtPassword = By.id("password");
-    private final By btnLogin = By.id("btnSubmitLogin");
-    private final By btnFillDemo = By.id("btnFillDemo");
-    private final By btnEyeToggle = By.id("eyeToggle");
-    private final By lblFormTitle = By.id("formTitle");
-    private final By bannerShown = By.cssSelector("#errorBanner.show");
-    private final By bannerMessage = By.cssSelector("#errorBanner.show span");
-    private final By bannerSuccess = By.cssSelector("#errorBanner.show.success-mode");
+    private final By usernameInput = By.id("username");
+    private final By passwordInput = By.id("password");
+    private final By submitButton = By.id("btnSubmitLogin");
+    private final By errorBanner = By.id("errorBanner");
+    private final By passwordForm = By.id("passwordForm");
 
     public LoginPage(WebDriver driver) {
-        super(driver);
+        this.driver = driver;
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
-    // ---------- Hành động ----------
-
-    public LoginPage open() {
-        open("/dang-nhap");
-        waitVisible(txtUsername);
+    public LoginPage open(String url) {
+        driver.get(url);
+        wait.until(ExpectedConditions.visibilityOfElementLocated(passwordForm));
         return this;
     }
 
-    public LoginPage selectRole(Role role) {
-        click(role.locator());
-        // Tiêu đề form đổi sau ~150ms; chờ tab có class "active" để chắc chắn tab đã được chọn.
-        wait.until(ExpectedConditions.attributeContains(role.locator(), "class", "active"));
-        return this;
+    public boolean isDisplayed() {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(usernameInput)).isDisplayed()
+                && driver.findElement(passwordInput).isDisplayed();
     }
 
-    public LoginPage enterUsername(String username) {
-        type(txtUsername, username);
-        return this;
+    public void enterUsername(String username) {
+        WebElement element = wait.until(ExpectedConditions.elementToBeClickable(usernameInput));
+        element.clear();
+        element.sendKeys(username);
     }
 
-    public LoginPage enterPassword(String password) {
-        type(txtPassword, password);
-        return this;
+    public void enterPassword(String password) {
+        WebElement element = wait.until(ExpectedConditions.visibilityOfElementLocated(passwordInput));
+        element.clear();
+        element.sendKeys(password);
     }
 
-    public LoginPage clickLogin() {
-        click(btnLogin);
-        return this;
+    public void submit() {
+        wait.until(ExpectedConditions.elementToBeClickable(submitButton)).click();
     }
 
-    /** Chọn tab vai trò → nhập tài khoản → bấm "Đăng nhập ngay". */
-    public LoginPage login(Role role, String username, String password) {
-        selectRole(role);
+    public void login(String username, String password) {
         enterUsername(username);
         enterPassword(password);
-        return clickLogin();
+        submit();
     }
 
-    public LoginPage clickFillDemo() {
-        click(btnFillDemo);
-        return this;
+    public String getErrorMessage() {
+        WebElement banner = wait.until(ExpectedConditions.visibilityOfElementLocated(errorBanner));
+        return banner.getText().trim();
     }
 
-    public LoginPage toggleShowPassword() {
-        click(btnEyeToggle);
-        return this;
-    }
-
-    // ---------- Đọc trạng thái ----------
-
-    /** Chờ banner xuất hiện rồi trả về nội dung (cả thông báo lỗi lẫn thông báo thành công). */
-    public String getBannerMessage() {
-        waitVisible(bannerShown);
-        return getText(bannerMessage);
-    }
-
-    public boolean isBannerSuccess() {
-        waitVisible(bannerShown);
-        return isPresent(bannerSuccess);
-    }
-
-    public String getUsernameValue() {
-        return waitVisible(txtUsername).getAttribute("value");
-    }
-
-    public String getPasswordValue() {
-        return waitVisible(txtPassword).getAttribute("value");
-    }
-
-    /** "password" (ẩn) hoặc "text" (hiện). */
-    public String getPasswordFieldType() {
-        return waitVisible(txtPassword).getAttribute("type");
-    }
-
-    public String getFormTitle() {
-        return getText(lblFormTitle);
-    }
-
-    /** Chờ trang đăng nhập hiển thị lại (dùng sau khi đăng xuất hoặc bị chặn truy cập). */
-    public boolean isLoginPageDisplayed() {
-        waitForUrlContains("/dang-nhap");
-        return waitVisible(txtUsername).isDisplayed();
+    public String getCurrentUrl() {
+        return driver.getCurrentUrl();
     }
 }
